@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma Interativa de Carreiras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals with Subtle Blue Accents -->
+    <!-- Application Structure Plan: A thematic, single-page application with a top navigation bar for quick scrolling. The structure is divided into three main sections: 1) An introduction to the job template, 2) An interactive grid for essential skills, and 3) A core interactive section for career paths. This section uses filter buttons to dynamically display different career tracks (e.g., QA, Development). Clicking a specific role updates a detailed view panel and a skill distribution chart. This non-linear, task-oriented design was chosen to allow users to freely explore and compare roles, which is more engaging and informative than a static presentation. -->
+    <!-- Visualization & Content Choices: Report Info: Job structure, common skills, career paths. -> Goal: Inform, Organize, Compare. -> Viz/Presentation Method: Interactive cards for skills, HTML/CSS-based flow diagrams for career paths, and a dynamic detail panel for role specifics. A Chart.js radar chart visualizes the skill balance for each role. -> Interaction: Skill cards reveal more info on click. Career path filters show/hide relevant tracks. Clicking a role updates the detail panel and chart. -> Justification: This approach turns a static outline into an exploratory tool, enhancing user understanding and engagement. -> Library/Method: Vanilla JS for interactivity, Tailwind CSS for layout, Chart.js for data visualization. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #3d405b;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        .skill-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .skill-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+        .filter-btn {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .filter-btn.active {
+            background-color: #3498db;
+            color: white;
+        }
+        .role-card {
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.3s, border-color 0.3s;
+        }
+        .role-card:hover {
+            transform: scale(1.03);
+            border-color: #3498db;
+        }
+        .role-card.selected {
+            background-color: #eaf6fd;
+            border-color: #3498db;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+        }
+        .path-connector {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 100%;
+            width: 2rem;
+            height: 2px;
+            background-color: #cbd5e1;
+        }
+        .path-item:not(:last-child)::after {
+            content: '→';
+            color: #3498db;
+            font-size: 2rem;
+            margin: 0 1rem;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-[#3d405b]">Plataforma de Carreiras</h1>
+            <div class="hidden md:flex space-x-8">
+                <a href="#visao-geral" class="nav-link text-gray-600 font-medium pb-1">Visão Geral</a>
+                <a href="#habilidades" class="nav-link text-gray-600 font-medium pb-1">Habilidades Essenciais</a>
+                <a href="#carreiras" class="nav-link text-gray-600 font-medium pb-1">Planos de Carreira</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section id="visao-geral" class="mb-20 text-center">
+            <h2 class="text-4xl font-bold mb-4">A Estrutura dos Nossos Cargos</h2>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto mb-8">Para garantir clareza e um caminho de crescimento bem definido, todos os nossos cargos seguem um template estruturado. Isso nos ajuda a alinhar expectativas e a focar no desenvolvimento profissional de cada membro da equipe.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2 text-[#3498db]">Hierarquia Clara</h3>
+                    <p class="text-gray-600">Progressão de carreira lógica e transparente, começando em <span class="font-semibold">Auxiliar</span>, passando por <span class="font-semibold">Assistente</span>, até chegar a <span class="font-semibold">Analista</span>.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2 text-[#3498db]">Definição de Papéis</h3>
+                    <p class="text-gray-600">Cada cargo é definido por suas responsabilidades, qualificações e as tecnologias essenciais para a função.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2 text-[#3498db]">Desenvolvimento Contínuo</h3>
+                    <p class="text-gray-600">Focamos tanto em <span class="font-semibold">Hard Skills</span> (competências técnicas) quanto em <span class="font-semibold">Soft Skills</span> (habilidades comportamentais) para um crescimento completo.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="habilidades" class="mb-20">
+            <h2 class="text-4xl font-bold text-center mb-4">Habilidades Essenciais para Todos</h2>
+            <p class="text-lg text-gray-600 text-center max-w-3xl mx-auto mb-12">Existem competências fundamentais que formam a base do nosso trabalho colaborativo e eficiente. Elas são cruciais para o sucesso em qualquer área da nossa equipe.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="skill-card bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2">Git & GitHub</h3>
+                    <p class="text-gray-600">É uma ferramenta obrigatória para todos, incluindo QA, Infra e BI. Usamos o GitHub Issues para gerenciar melhorias, bugs e novas features, sendo essencial para Design e Requisitos.</p>
+                </div>
+                <div class="skill-card bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2">Metodologias Ágeis</h3>
+                    <p class="text-gray-600">Um conhecimento básico de Scrum e Kanban é fundamental para entendermos nosso fluxo de trabalho, rituais e como entregamos valor de forma contínua.</p>
+                </div>
+                <div class="skill-card bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2">Ciclo de Vida do Software</h3>
+                    <p class="text-gray-600">Compreender como sua função se encaixa no processo maior, desde a análise de requisitos até a infraestrutura, é vital para tomar decisões mais assertivas.</p>
+                </div>
+                <div class="skill-card bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2">Padrões de Projeto</h3>
+                    <p class="text-gray-600">Conhecer o básico de Clean Architecture, MVC e Microsserviços acelera o desenvolvimento e economiza um tempo precioso de alinhamento técnico.</p>
+                </div>
+                <div class="skill-card bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2">Inglês Básico</h3>
+                    <p class="text-gray-600">Essencial para o dia a dia. Muitos termos técnicos, documentações e interfaces de ferramentas que usamos estão em inglês.</p>
+                </div>
+                <div class="skill-card bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-2">Comunicação</h3>
+                    <p class="text-gray-600">Utilizamos o Discord como nossa principal plataforma de comunicação, garantindo um alinhamento rápido e eficiente entre todas as equipes.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="carreiras">
+            <h2 class="text-4xl font-bold text-center mb-4">Explore os Planos de Carreira</h2>
+            <p class="text-lg text-gray-600 text-center max-w-3xl mx-auto mb-12">Navegue pelas diferentes áreas para entender a progressão de carreira e os detalhes de cada cargo. Clique em um cargo para ver suas responsabilidades, competências e ferramentas.</p>
+            
+            <div id="filter-container" class="flex justify-center flex-wrap gap-4 mb-12">
+                <button class="filter-btn active px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-full" data-filter="all">Todos</button>
+                <button class="filter-btn px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-full" data-filter="qa">QA</button>
+                <button class="filter-btn px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-full" data-filter="dev">Desenvolvimento</button>
+                <button class="filter-btn px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-full" data-filter="gestao">Gestão</button>
+            </div>
+
+            <div id="paths-container" class="space-y-12"></div>
+
+            <div id="details-section" class="mt-16 bg-white p-8 rounded-2xl shadow-lg" style="display: none;">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <h3 id="role-title" class="text-3xl font-bold mb-4"></h3>
+                        <p id="role-description" class="text-gray-600 mb-6"></p>
+                        <div id="role-details" class="space-y-4"></div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="skillChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white mt-20 border-t">
+        <div class="container mx-auto px-6 py-6 text-center text-gray-500">
+            <p>&copy; 2025 Plataforma de Carreiras. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <script>
+        const careerData = {
+            qa: {
+                name: "Quality Assurance (QA)",
+                path: [
+                    { id: 'qa_aux', name: 'Auxiliar de QA', desc: 'Executar testes manuais e automáticos básicos. Identificar e documentar bugs.', details: '<strong>Responsabilidades:</strong><br>Executar testes manuais e automatizados para garantir a qualidade.<br>Identificar, documentar e reportar bugs.<br>Colaborar com a equipe para levantamento de melhorias.<br><br><strong>Tecnologias:</strong> Git, GitHub, Cypress/Selenium (básico), Jest (básico).', skills: [7, 5, 4, 3] },
+                    { id: 'qa_ass', name: 'Assistente de QA', desc: 'Executar testes de regressão. Acompanhar e validar correções. Configurar pipelines de teste.', details: '<strong>Responsabilidades:</strong><br>Executar testes funcionais e de regressão.<br>Acompanhar e validar correções de bugs.<br>Configurar e manter pipelines de teste automatizados (CI/CD).<br><br><strong>Tecnologias:</strong> Git, GitHub, Cypress/Selenium, Jest, Drone CI.', skills: [8, 6, 5, 4] },
+                    { id: 'qa_ana', name: 'Analista de QA', desc: 'Criar planos e estratégias de teste. Fazer mentoria e liderar o time.', details: '<strong>Responsabilidades:</strong><br>Criar planos de testes detalhados.<br>Definir a estratégia de testes e ferramentas.<br>Desenvolver e manter scripts de testes automatizados.<br>Mentorear membros juniores da equipe.<br><br><strong>Tecnologias:</strong> Cypress/Selenium/Playwright, Jest/Mocha, Drone/Jenkins, SQL.', skills: [9, 7, 8, 7] }
+                ]
+            },
+            dev: {
+                name: "Desenvolvimento",
+                path: [
+                    { id: 'dev_front', name: 'Desenvolvedor Júnior de Front-End', desc: 'Desenvolver interfaces de usuário interativas e responsivas.', details: '<strong>Responsabilidades:</strong><br>Desenvolver interfaces com frameworks modernos.<br>Colaborar com designers e desenvolvedores de back-end.<br><br><strong>Tecnologias:</strong> Git, GitHub, Jira, Drone, Figma, HTML, CSS, JavaScript, Vue.js.', skills: [9, 6, 5, 3] },
+                    { id: 'dev_back', name: 'Desenvolvedor Júnior de Back-End', desc: 'Implementar a lógica de negócios e APIs no lado do servidor.', details: '<strong>Responsabilidades:</strong><br>Implementar e manter a lógica de negócios e APIs.<br>Garantir integração eficiente com bancos de dados.<br><br><strong>Tecnologias:</strong> .Net (C#)/Node.js, MySQL/PostgreSQL, MongoDB, Git.', skills: [10, 5, 4, 2] },
+                    { id: 'dev_req', name: 'Analista de Requisitos', desc: 'Atuar como ponte entre áreas de negócios e desenvolvimento.', details: '<strong>Responsabilidades:</strong><br>Levantar, documentar e validar requisitos de sistemas.<br>Atuar como ponte entre negócios e desenvolvimento.<br><br><strong>Tecnologias:</strong> UML, BPMN, Jira/Trello, Metodologias Ágeis.', skills: [6, 9, 7, 5] },
+                ]
+            },
+            gestao: {
+                name: "Gestão e Liderança",
+                path: [
+                    { id: 'gestao_scrum', name: 'Scrum Master', desc: 'Liderar a equipe e garantir a aplicação da metodologia ágil.', details: '<strong>Pré-requisitos:</strong><br>Profundo conhecimento sobre estratégias de gestão de projetos.<br>Domínio dos eventos, papéis e responsabilidades da metodologia Scrum.<br>Habilidade para facilitar rituais e remover impedimentos.<br><br><strong>Foco:</strong> Liderança, comunicação e gestão.', skills: [4, 8, 10, 9] },
+                    { id: 'gestao_lider', name: 'Líder Técnico', desc: 'Atuar como referência técnica e mentor para a equipe de desenvolvimento.', details: '<strong>Responsabilidades:</strong><br>Liderar a equipe de desenvolvimento.<br>Garantir a entrega de soluções de alta qualidade.<br>Atuar como referência técnica e mentor.<br><br><strong>Competências:</strong> Arquitetura de software, .Net, Vue.js, Clean Code, SOLID, Git.', skills: [10, 7, 9, 8] }
+                ]
+            }
+        };
+
+        const pathsContainer = document.getElementById('paths-container');
+        const filterContainer = document.getElementById('filter-container');
+        const detailsSection = document.getElementById('details-section');
+        const roleTitle = document.getElementById('role-title');
+        const roleDescription = document.getElementById('role-description');
+        const roleDetails = document.getElementById('role-details');
+
+        let skillChart;
+        let selectedRoleCard = null;
+
+        function renderPaths(filter = 'all') {
+            pathsContainer.innerHTML = '';
+            Object.keys(careerData).forEach(key => {
+                if (filter === 'all' || filter === key) {
+                    const area = careerData[key];
+                    const areaDiv = document.createElement('div');
+                    areaDiv.className = 'path-group';
+                    
+                    const title = document.createElement('h3');
+                    title.className = 'text-2xl font-bold mb-6 text-center md:text-left';
+                    title.textContent = area.name;
+                    areaDiv.appendChild(title);
+
+                    const pathFlex = document.createElement('div');
+                    pathFlex.className = 'flex flex-col md:flex-row items-center justify-center md:justify-start flex-wrap gap-y-4';
+                    
+                    area.path.forEach(role => {
+                        const roleDiv = document.createElement('div');
+                        roleDiv.className = 'path-item flex items-center';
+
+                        const card = document.createElement('div');
+                        card.className = 'role-card bg-white p-4 rounded-lg shadow-sm border-2 border-transparent w-64 text-center';
+                        card.dataset.roleId = role.id;
+                        card.innerHTML = `<h4 class="font-semibold text-lg">${role.name}</h4><p class="text-sm text-gray-500">${role.desc}</p>`;
+                        
+                        roleDiv.appendChild(card);
+                        pathFlex.appendChild(roleDiv);
+                    });
+                    
+                    areaDiv.appendChild(pathFlex);
+                    pathsContainer.appendChild(areaDiv);
+                }
+            });
+        }
+
+        function updateDetails(roleId) {
+            let roleData = null;
+            for (const key in careerData) {
+                const found = careerData[key].path.find(r => r.id === roleId);
+                if (found) {
+                    roleData = found;
+                    break;
+                }
+            }
+
+            if (roleData) {
+                roleTitle.textContent = roleData.name;
+                roleDescription.textContent = roleData.desc;
+                roleDetails.innerHTML = roleData.details;
+                detailsSection.style.display = 'block';
+                updateChart(roleData.skills, roleData.name);
+
+                if (selectedRoleCard) {
+                    selectedRoleCard.classList.remove('selected');
+                }
+                selectedRoleCard = document.querySelector(`[data-role-id="${roleId}"]`);
+                if (selectedRoleCard) {
+                    selectedRoleCard.classList.add('selected');
+                }
+
+                setTimeout(() => {
+                    detailsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            }
+        }
+
+        function updateChart(data, label) {
+            if (skillChart) {
+                skillChart.destroy();
+            }
+            const ctx = document.getElementById('skillChart').getContext('2d');
+            skillChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Técnica', 'Comunicação', 'Estratégia', 'Liderança'],
+                    datasets: [{
+                        label: label,
+                        data: data,
+                        backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(52, 152, 219, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(52, 152, 219, 1)'
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                color: '#3d405b'
+                            },
+                            ticks: {
+                                beginAtZero: true,
+                                max: 10,
+                                stepSize: 2,
+                                backdropColor: 'transparent'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+        }
+
+        filterContainer.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+                renderPaths(e.target.dataset.filter);
+                detailsSection.style.display = 'none';
+                if (selectedRoleCard) {
+                    selectedRoleCard.classList.remove('selected');
+                    selectedRoleCard = null;
+                }
+            }
+        });
+
+        pathsContainer.addEventListener('click', (e) => {
+            const card = e.target.closest('.role-card');
+            if (card) {
+                updateDetails(card.dataset.roleId);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPaths();
+        });
+    </script>
+</body>
+</html>
